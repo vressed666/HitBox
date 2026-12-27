@@ -3,8 +3,7 @@ name: Build Fabric Mod
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
@@ -20,32 +19,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Show project files
+      - name: Unpack project ZIP
         run: |
-          echo "Repository contents:"
-          ls -la
-          echo "Searching for Gradle build:"
-          find . -maxdepth 4 \( -name settings.gradle -o -name build.gradle \)
+          mkdir project
+          unzip -o PlayerHitboxController-FIXED-1.zip -d project
+          find project -name settings.gradle -print
 
       - name: Build mod
         run: |
-          BUILD_FILE=$(find . -maxdepth 4 -name settings.gradle -print -quit)
+          BUILD_FILE=$(find project -name settings.gradle -print -quit)
           if [ -z "$BUILD_FILE" ]; then
-            echo "ERROR: settings.gradle not found"
+            echo "ERROR: settings.gradle not found in ZIP"
             exit 1
           fi
           BUILD_DIR=$(dirname "$BUILD_FILE")
-          echo "Building from: $BUILD_DIR"
           gradle -p "$BUILD_DIR" build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: PlayerHitboxController-JAR
-          path: |
-            **/build/libs/*.jar
-            !**/build/libs/*-sources.jar
+          path: project/**/build/libs/*.jar
           if-no-files-found: error
